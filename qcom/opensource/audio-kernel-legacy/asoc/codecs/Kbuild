@@ -315,5 +315,12 @@ endif
 obj-$(CONFIG_SND_SWR_HAPTICS) += swr_haptics_dlkm.o
 swr_haptics_dlkm-y := $(SWR_HAP_OBJS)
 
+ifdef CONFIG_SND_SOC_MAX98937
+MAX98937_OBJS += max98937.o
+endif
+
+obj-$(CONFIG_SND_SOC_MAX98937) += max98937_dlkm.o
+max98937_dlkm-y := $(MAX98937_OBJS)
+
 # inject some build related information
 DEFINES += -DBUILD_TIMESTAMP=\"$(shell date -u +'%Y-%m-%dT%H:%M:%SZ')\"
