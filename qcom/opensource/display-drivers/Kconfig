@@ -1,0 +1,31 @@
+# SPDX-License-Identifier: GPL-2.0-only
+
+config DRM_MSM_SDE
+	bool "Enable SDE support in MSM DRM driver"
+	depends on DRM_MSM
+
+config DRM_SDE_WB
+	bool
+	depends on DRM_MSM_SDE
+
+config DRM_SDE_RSC
+	bool
+	depends on DRM_MSM_SDE
+
+config DRM_SDE_EVTLOG_DEBUG
+	bool
+
+config DSI_PARSER
+	bool
+	depends on DRM_MSM_DSI
+
+config QCOM_MDSS_PLL
+	bool
+
+config MSM_SDE_ROTATOR
+	bool "Enable SDE rotator support"
+	depends on DRM_MSM_SDE
+
+config MSM_SDE_ROTATOR_EVTLOG_DEBUG
+	bool
+	depends on MSM_SDE_ROTATOR

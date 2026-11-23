@@ -2,6 +2,13 @@
 
 KDIR := $(TOP)/kernel_platform/msm-kernel
 
+ifeq ($(CONFIG_ARCH_TRINKET), y)
+	DISPLAY_ROOT := $(srctree)/techpack/display
+	KERNEL_ROOT := $(srctree)
+	include $(DISPLAY_ROOT)/config/trinketdisp.conf
+	LINUX_INC +=	-include $(DISPLAY_ROOT)/config/trinketdispconf.h
+endif
+
 ifeq ($(CONFIG_ARCH_WAIPIO), y)
 ifeq ($(CONFIG_ARCH_QTI_VM), y)
 	include $(DISPLAY_ROOT)/config/gki_waipiodisptui.conf
@@ -93,7 +100,11 @@ CDEFINES += -DMULTI_IF_NAME=\"$(CHIP_NAME)\"
 endif
 
 ######### CONFIG_DRM_MSM ########
+ifeq ($(CONFIG_ARCH_TRINKET), y)
+obj-$(CONFIG_DRM_MSM) += msm_drm.o
+else
 obj-m += msm_drm.o
+endif
 
 msm_drm-$(CONFIG_HDCP_QSEECOM) := ../hdcp/msm_hdcp.o
 
@@ -218,10 +229,12 @@ msm_drm-$(CONFIG_DRM_SDE_RSC) += sde_rsc.o \
 msm_drm-$(CONFIG_DRM_MSM_DSI) += dsi/dsi_phy.o \
 				 dsi/dsi_pwr.o \
 				 dsi/dsi_phy.o \
+				 dsi/dsi_phy_hw_v2_0.o \
 				 dsi/dsi_phy_hw_v3_0.o \
 				 dsi/dsi_phy_hw_v4_0.o \
 				 dsi/dsi_phy_hw_v5_0.o \
 				 dsi/dsi_phy_timing_calc.o \
+				 dsi/dsi_phy_timing_v2_0.o \
 				 dsi/dsi_phy_timing_v3_0.o \
 				 dsi/dsi_phy_timing_v4_0.o \
 				 dsi/dsi_pll.o \
