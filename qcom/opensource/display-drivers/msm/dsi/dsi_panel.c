@@ -18,6 +18,10 @@
 #include "sde_dsc_helper.h"
 #include "sde_vdc_helper.h"
 
+#ifdef CONFIG_BACKLIGHT_KTD3136
+extern int sgm_brightness_set(uint16_t brightness);
+#endif
+
 /**
  * topology is currently defined by a set of following 3 values:
  * 1. num of layer mixers
@@ -548,6 +552,19 @@ static int dsi_panel_wled_register(struct dsi_panel *panel,
 	return 0;
 }
 
+#ifdef CONFIG_BACKLIGHT_KTD3136
+static int dsi_panel_update_backlight_external(struct dsi_panel *panel,
+	u32 bl_lvl)
+{
+	if (!panel || (bl_lvl > 0xffff))
+		return -EINVAL;
+
+	sgm_brightness_set(bl_lvl);
+	return 0;
+}
+#endif
+
+#ifndef CONFIG_BACKLIGHT_KTD3136
 static int dsi_panel_update_backlight(struct dsi_panel *panel,
 	u32 bl_lvl)
 {
@@ -578,6 +595,7 @@ static int dsi_panel_update_backlight(struct dsi_panel *panel,
 
 	return rc;
 }
+#endif
 
 static int dsi_panel_update_pwm_backlight(struct dsi_panel *panel,
 	u32 bl_lvl)
@@ -644,9 +662,16 @@ int dsi_panel_set_backlight(struct dsi_panel *panel, u32 bl_lvl)
 		rc = backlight_device_set_brightness(bl->raw_bd, bl_lvl);
 		break;
 	case DSI_BACKLIGHT_DCS:
+#ifdef CONFIG_BACKLIGHT_KTD3136
+		rc = dsi_panel_update_backlight_external(panel, bl_lvl);
+#else
 		rc = dsi_panel_update_backlight(panel, bl_lvl);
+#endif
 		break;
 	case DSI_BACKLIGHT_EXTERNAL:
+#ifdef CONFIG_BACKLIGHT_KTD3136
+		rc = dsi_panel_update_backlight_external(panel, bl_lvl);
+#endif
 		break;
 	case DSI_BACKLIGHT_PWM:
 		rc = dsi_panel_update_pwm_backlight(panel, bl_lvl);
