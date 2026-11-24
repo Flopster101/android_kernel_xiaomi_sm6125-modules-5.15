@@ -16,6 +16,8 @@
 #include "msm_mmu.h"
 #include "dsi_ctrl.h"
 #include "dsi_ctrl_hw.h"
+#include "dsi_ctrl_reg.h"
+#include "dsi_hw.h"
 #include "dsi_clk.h"
 #include "dsi_pwr.h"
 #include "dsi_catalog.h"
@@ -387,9 +389,20 @@ static void dsi_ctrl_dma_cmd_wait_for_done(struct dsi_ctrl *dsi_ctrl)
 			DSI_CTRL_WARN(dsi_ctrl,
 					"dma_tx done but irq not triggered\n");
 		} else {
+			u32 dsi_stat = DSI_R32(&dsi_ctrl->hw, DSI_STATUS);
+			u32 int_ctrl = DSI_R32(&dsi_ctrl->hw, DSI_INT_CTRL);
+			u32 dma_ctrl = DSI_R32(&dsi_ctrl->hw,
+					DSI_COMMAND_MODE_DMA_CTRL);
+			u32 dma_len = DSI_R32(&dsi_ctrl->hw,
+					DSI_DMA_CMD_LENGTH);
+			u32 trig_ctrl = DSI_R32(&dsi_ctrl->hw, DSI_TRIG_CTRL);
+			u32 clk_stat = DSI_R32(&dsi_ctrl->hw, DSI_CLK_STATUS);
+
 			SDE_EVT32(dsi_ctrl->cell_index, SDE_EVTLOG_ERROR);
 			DSI_CTRL_ERR(dsi_ctrl,
-					"Command transfer failed\n");
+				"Command transfer failed: status=0x%x int=0x%x dma_ctrl=0x%x len=0x%x trig=0x%x clk=0x%x\n",
+				dsi_stat, int_ctrl, dma_ctrl, dma_len,
+				trig_ctrl, clk_stat);
 		}
 		dsi_ctrl_disable_status_interrupt(dsi_ctrl,
 					DSI_SINT_CMD_MODE_DMA_DONE);
@@ -442,6 +455,9 @@ static void dsi_ctrl_post_cmd_transfer(struct dsi_ctrl *dsi_ctrl)
 	}
 
 	mutex_lock(&dsi_ctrl->ctrl_lock);
+
+	if (dsi_hw_ops.reset_cmd_fifo)
+		dsi_hw_ops.reset_cmd_fifo(&dsi_ctrl->hw);
 
 	if (dsi_ctrl->hw.reset_trig_ctrl)
 		dsi_hw_ops.reset_trig_ctrl(&dsi_ctrl->hw,
@@ -1457,8 +1473,6 @@ static void dsi_kickoff_msg_tx(struct dsi_ctrl *dsi_ctrl,
 		}
 
 
-		dsi_hw_ops.reset_cmd_fifo(&dsi_ctrl->hw);
-
 		/*
 		 * DSI 2.2 needs a soft reset whenever we send non-embedded
 		 * mode command followed by embedded mode. Otherwise it will
@@ -1750,6 +1764,8 @@ static int dsi_message_rx(struct dsi_ctrl *dsi_ctrl, struct dsi_cmd_desc *cmd_de
 
 		/* Wait for read command transfer success */
 		dsi_ctrl_dma_cmd_wait_for_done(dsi_ctrl);
+		if (dsi_ctrl->hw.ops.reset_cmd_fifo)
+			dsi_ctrl->hw.ops.reset_cmd_fifo(&dsi_ctrl->hw);
 
 		/*
 		 * wait before reading rdbk_data register, if any delay is
