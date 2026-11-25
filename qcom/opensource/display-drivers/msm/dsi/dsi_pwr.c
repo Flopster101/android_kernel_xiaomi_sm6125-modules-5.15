@@ -189,7 +189,7 @@ static int dsi_pwr_enable_vregs(struct dsi_regulator_info *regs, bool enable)
 						regs->vregs[i].disable_load);
 
 			num_of_v = regulator_count_voltages(vreg->vreg);
-			if (num_of_v > 0)
+			if (num_of_v > 0 && regs->vregs[i].off_min_voltage)
 				(void)regulator_set_voltage(regs->vregs[i].vreg,
 						regs->vregs[i].off_min_voltage,
 						regs->vregs[i].max_voltage);
