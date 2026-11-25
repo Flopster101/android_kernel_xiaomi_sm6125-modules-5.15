@@ -274,6 +274,7 @@ static int dsi_panel_reset(struct dsi_panel *panel)
 		}
 	}
 
+	usleep_range(12 * 1000, 12 * 1000);
 	if (r_config->count) {
 		rc = gpio_direction_output(r_config->reset_gpio,
 			r_config->sequence[0].level);
@@ -283,14 +284,22 @@ static int dsi_panel_reset(struct dsi_panel *panel)
 		}
 	}
 
-	for (i = 0; i < r_config->count; i++) {
-		gpio_set_value(r_config->reset_gpio,
-			       r_config->sequence[i].level);
+	if (strstr(panel->name, "huaxing") != NULL) {
+		gpio_set_value(r_config->reset_gpio, 1);
+		usleep_range(5 * 1000, 5 * 1000);
+		gpio_set_value(r_config->reset_gpio, 0);
+		usleep_range(5 * 1000, 5 * 1000);
+		gpio_set_value(r_config->reset_gpio, 1);
+		usleep_range(20 * 1000, 20 * 1000);
+	} else {
+		for (i = 0; i < r_config->count; i++) {
+			gpio_set_value(r_config->reset_gpio,
+				       r_config->sequence[i].level);
 
-
-		if (r_config->sequence[i].sleep_ms)
-			usleep_range(r_config->sequence[i].sleep_ms * 1000,
-				(r_config->sequence[i].sleep_ms * 1000) + 100);
+			if (r_config->sequence[i].sleep_ms)
+				usleep_range(r_config->sequence[i].sleep_ms * 1000,
+					(r_config->sequence[i].sleep_ms * 1000) + 100);
+		}
 	}
 
 skip_reset_gpio:
