@@ -461,5 +461,4 @@ struct regmap_config wcd937x_regmap_config = {
 	.writeable_reg = wcd937x_writeable_register,
 	.volatile_reg = wcd937x_volatile_register,
 	.can_multi_write = true,
-	.use_single_read = true,
 };
