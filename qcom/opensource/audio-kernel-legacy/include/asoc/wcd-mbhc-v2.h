@@ -458,6 +458,7 @@ struct wcd_mbhc_register {
 };
 
 struct wcd_mbhc_cb {
+	void (*mbhc_bus_hold)(struct wcd_mbhc *mbhc, bool hold);
 	void (*update_cross_conn_thr)
 		(struct wcd_mbhc *mbhc);
 	void (*mbhc_surge_ctl)
@@ -577,6 +578,8 @@ struct wcd_mbhc {
 	struct snd_soc_component *component;
 	/* Work to perform MBHC Firmware Read */
 	struct delayed_work mbhc_firmware_dwork;
+	struct delayed_work mbhc_boot_plug_dwork;
+	bool bus_hold;
 	const struct firmware *mbhc_fw;
 	struct firmware_cal *mbhc_cal;
 

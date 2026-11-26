@@ -1647,6 +1647,28 @@ static int wcd_mbhc_usbc_ana_event_handler(struct notifier_block *nb,
 }
 #endif
 
+static void wcd_mbhc_boot_plug_dwork(struct work_struct *work)
+{
+	struct delayed_work *dwork;
+	struct wcd_mbhc *mbhc;
+
+	dwork = to_delayed_work(work);
+	mbhc = container_of(dwork, struct wcd_mbhc, mbhc_boot_plug_dwork);
+
+	if (mbhc->current_plug != MBHC_PLUG_TYPE_NONE)
+		return;
+
+	if (mbhc->mbhc_cb->lock_sleep(mbhc, true)) {
+		(void) wcd_mbhc_initialise(mbhc);
+		mbhc->mbhc_cb->lock_sleep(mbhc, false);
+
+		if (mbhc->mbhc_cb->mbhc_bus_hold) {
+			mbhc->mbhc_cb->mbhc_bus_hold(mbhc, true);
+			mbhc->bus_hold = true;
+		}
+	}
+}
+
 int wcd_mbhc_start(struct wcd_mbhc *mbhc, struct wcd_mbhc_config *mbhc_cfg)
 {
 	int rc = 0;
@@ -1701,12 +1723,8 @@ int wcd_mbhc_start(struct wcd_mbhc *mbhc, struct wcd_mbhc_config *mbhc_cfg)
 	if (!mbhc->mbhc_cfg->read_fw_bin ||
 	    (mbhc->mbhc_cfg->read_fw_bin && mbhc->mbhc_fw) ||
 	    (mbhc->mbhc_cfg->read_fw_bin && mbhc->mbhc_cal)) {
-		rc = wcd_mbhc_initialise(mbhc);
-		if (rc) {
-			dev_err(card->dev, "%s: wcd mbhc initialize failed\n",
-				__func__);
-			goto err;
-		}
+		schedule_delayed_work(&mbhc->mbhc_boot_plug_dwork,
+				      msecs_to_jiffies(2000));
 	} else {
 		if (!mbhc->mbhc_fw || !mbhc->mbhc_cal)
 			schedule_delayed_work(&mbhc->mbhc_firmware_dwork,
@@ -1749,6 +1767,12 @@ void wcd_mbhc_stop(struct wcd_mbhc *mbhc)
 	}
 	if (mbhc->mbhc_fw || mbhc->mbhc_cal) {
 		cancel_delayed_work_sync(&mbhc->mbhc_firmware_dwork);
+		cancel_delayed_work_sync(&mbhc->mbhc_boot_plug_dwork);
+		if (mbhc->bus_hold) {
+			mbhc->bus_hold = false;
+			if (mbhc->mbhc_cb->mbhc_bus_hold)
+				mbhc->mbhc_cb->mbhc_bus_hold(mbhc, false);
+		}
 		if (!mbhc->mbhc_cal)
 			release_firmware(mbhc->mbhc_fw);
 		mbhc->mbhc_fw = NULL;
@@ -1897,6 +1921,8 @@ int wcd_mbhc_init(struct wcd_mbhc *mbhc, struct snd_soc_component *component,
 		INIT_DELAYED_WORK(&mbhc->mbhc_firmware_dwork,
 				  wcd_mbhc_fw_read);
 		INIT_DELAYED_WORK(&mbhc->mbhc_btn_dwork, wcd_btn_lpress_fn);
+		INIT_DELAYED_WORK(&mbhc->mbhc_boot_plug_dwork,
+				  wcd_mbhc_boot_plug_dwork);
 	}
 	init_completion(&mbhc->btn_press_compl);
 
