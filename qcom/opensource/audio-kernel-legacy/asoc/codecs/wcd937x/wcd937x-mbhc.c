@@ -247,6 +247,19 @@ static bool wcd937x_mbhc_lock_sleep(struct wcd_mbhc *mbhc, bool lock)
 	return true;
 }
 
+static void wcd937x_mbhc_bus_hold(struct wcd_mbhc *mbhc, bool hold)
+{
+	struct snd_soc_component *component = mbhc->component;
+	struct wcd937x_priv *wcd937x = dev_get_drvdata(component->dev);
+
+	if (!wcd937x->tx_swr_dev)
+		return;
+	if (hold)
+		swr_device_pm_hold(wcd937x->tx_swr_dev);
+	else
+		swr_device_pm_release(wcd937x->tx_swr_dev);
+}
+
 static int wcd937x_mbhc_register_notifier(struct wcd_mbhc *mbhc,
 					struct notifier_block *nblock,
 					bool enable)
@@ -828,6 +841,7 @@ static const struct wcd_mbhc_cb mbhc_cb = {
 	.mbhc_bias = wcd937x_mbhc_mbhc_bias_control,
 	.set_btn_thr = wcd937x_mbhc_program_btn_thr,
 	.lock_sleep = wcd937x_mbhc_lock_sleep,
+	.mbhc_bus_hold = wcd937x_mbhc_bus_hold,
 	.register_notifier = wcd937x_mbhc_register_notifier,
 	.micbias_enable_status = wcd937x_mbhc_micb_en_status,
 	.hph_pa_on_status = wcd937x_mbhc_hph_pa_on_status,

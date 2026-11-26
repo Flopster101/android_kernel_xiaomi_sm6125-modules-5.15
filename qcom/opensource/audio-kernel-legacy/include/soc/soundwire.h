@@ -386,6 +386,8 @@ extern void swr_remove_device(struct swr_device *swr_dev);
 extern struct swr_device *get_matching_swr_slave_device(struct device_node *np);
 
 extern int swr_device_wakeup_vote(struct swr_device *dev);
+extern void swr_device_pm_hold(struct swr_device *dev);
+extern void swr_device_pm_release(struct swr_device *dev);
 
 extern int swr_device_wakeup_unvote(struct swr_device *dev);
 

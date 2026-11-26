@@ -505,6 +505,32 @@ int swr_device_wakeup_vote(struct swr_device *dev)
 }
 EXPORT_SYMBOL(swr_device_wakeup_vote);
 
+void swr_device_pm_hold(struct swr_device *dev)
+{
+	struct device *mdev;
+
+	if (!dev || !dev->master)
+		return;
+	mdev = dev->master->dev.parent;
+	if (mdev)
+		pm_runtime_get_noresume(mdev);
+}
+EXPORT_SYMBOL(swr_device_pm_hold);
+
+void swr_device_pm_release(struct swr_device *dev)
+{
+	struct device *mdev;
+
+	if (!dev || !dev->master)
+		return;
+	mdev = dev->master->dev.parent;
+	if (mdev) {
+		pm_runtime_mark_last_busy(mdev);
+		pm_runtime_put_autosuspend(mdev);
+	}
+}
+EXPORT_SYMBOL(swr_device_pm_release);
+
 /**
  * swr_device_wakeup_unvote - Unvote Wakeup so that master and slave
  * devices can go back to  clock stop
