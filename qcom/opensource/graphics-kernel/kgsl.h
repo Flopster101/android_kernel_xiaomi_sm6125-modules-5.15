@@ -606,6 +606,17 @@ static inline void *kgsl_gpuaddr_to_vaddr(struct kgsl_memdesc *memdesc,
 	return hostptr != NULL ? hostptr + (gpuaddr - memdesc->gpuaddr) : NULL;
 }
 
+static inline int kgsl_copy_from_user(void *dest, void __user *src,
+		unsigned int ksize, unsigned int usize)
+{
+	unsigned int copy = min(ksize, usize);
+
+	if (copy == 0)
+		return -EINVAL;
+
+	return copy_from_user(dest, src, copy) ? -EFAULT : 0;
+}
+
 static inline int timestamp_cmp(unsigned int a, unsigned int b)
 {
 	/* check for equal */
