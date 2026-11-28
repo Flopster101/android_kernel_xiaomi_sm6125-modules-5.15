@@ -769,6 +769,12 @@ static int swrm_get_port_config(struct swr_mstr_ctrl *swrm)
 			SWR_CLK_RATE_4P8MHZ)
 		usecase = 1;
 
+	if (!swrm->port_param || !swrm->port_param[usecase]) {
+		dev_dbg(swrm->dev, "%s: no port params for usecase %d\n",
+			__func__, usecase);
+		return 0;
+	}
+
 	params = swrm->port_param[usecase];
 	copy_port_tables(swrm, params);
 
