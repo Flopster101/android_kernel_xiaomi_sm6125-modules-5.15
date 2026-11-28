@@ -43911,8 +43911,15 @@ void msm_routing_pcm_free(struct snd_pcm *pcm)
 	msm_pcm_routing_hwdep_free(pcm);
 }
 
+static unsigned int msm_routing_component_read(struct snd_soc_component *comp,
+					       unsigned int reg)
+{
+	return 0;
+}
+
 static struct snd_soc_component_driver msm_soc_routing_component = {
 	.name		= DRV_NAME,
+	.read		= msm_routing_component_read,
 	.ops		= &msm_routing_pcm_ops,
 	.probe		= msm_routing_probe,
 	.pcm_new	= msm_routing_pcm_new,
