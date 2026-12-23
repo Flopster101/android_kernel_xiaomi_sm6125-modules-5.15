@@ -34,6 +34,7 @@
 #include <linux/etherdevice.h>
 #include <linux/firmware.h>
 #include <linux/kernel.h>
+#include <soc/qcom/icnss2.h>
 #include <wlan_hdd_tx_rx.h>
 #include <wni_api.h>
 #include <wlan_hdd_cfg.h>
@@ -18739,6 +18740,19 @@ static int hdd_module_init(void)
 }
 #endif
 #else
+static void hdd_builtin_load(struct work_struct *work)
+{
+	if (!icnss_is_plat_ready()) {
+		schedule_delayed_work(to_delayed_work(work), 2 * HZ);
+		return;
+	}
+
+	if (hdd_driver_load())
+		hdd_err("Failed to load the driver");
+}
+
+static DECLARE_DELAYED_WORK(hdd_builtin_load_work, hdd_builtin_load);
+
 static int __init hdd_module_init(void)
 {
 	int ret = -EINVAL;
@@ -18747,7 +18761,9 @@ static int __init hdd_module_init(void)
 	if (ret)
 		hdd_err("Failed to create sysfs entry");
 
-	return ret;
+	schedule_delayed_work(&hdd_builtin_load_work, 2 * HZ);
+
+	return 0;
 }
 #endif
 
