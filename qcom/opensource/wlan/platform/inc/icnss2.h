@@ -194,6 +194,8 @@ extern int __icnss_register_driver(struct icnss_driver_ops *ops,
 
 extern int icnss_unregister_driver(struct icnss_driver_ops *ops);
 
+extern bool icnss_is_plat_ready(void);
+
 extern int icnss_wlan_enable(struct device *dev,
 			     struct icnss_wlan_enable_cfg *config,
 			     enum icnss_driver_mode mode,

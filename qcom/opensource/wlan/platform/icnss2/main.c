@@ -3474,6 +3474,14 @@ out:
 }
 EXPORT_SYMBOL(__icnss_register_driver);
 
+bool icnss_is_plat_ready(void)
+{
+	struct icnss_priv *priv = icnss_get_plat_priv();
+
+	return priv && priv->pdev;
+}
+EXPORT_SYMBOL(icnss_is_plat_ready);
+
 int icnss_unregister_driver(struct icnss_driver_ops *ops)
 {
 	int ret;
