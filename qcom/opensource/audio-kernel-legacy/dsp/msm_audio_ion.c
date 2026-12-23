@@ -16,11 +16,15 @@
 #include <linux/platform_device.h>
 #include <linux/of_device.h>
 #include <linux/export.h>
-#include <linux/ion.h>
+#include <linux/dma-heap.h>
+#include <linux/dma-buf-map.h>
 #include <ipc/apr.h>
 #include <dsp/msm_audio_ion.h>
 
 #define MSM_AUDIO_ION_PROBED (1 << 0)
+#ifndef ION_FLAG_CACHED
+#define ION_FLAG_CACHED 1
+#endif
 
 #define MSM_AUDIO_ION_PHYS_ADDR(alloc_data) \
 	alloc_data->table->sgl->dma_address
@@ -41,6 +45,7 @@ struct msm_audio_ion_private {
 struct msm_audio_alloc_data {
 	size_t len;
 	void *vaddr;
+	struct dma_buf_map dma_vmap;
 	struct dma_buf *dma_buf;
 	struct dma_buf_attachment *attach;
 	struct sg_table *table;
@@ -243,6 +248,7 @@ static void *msm_audio_ion_map_kernel(struct dma_buf *dma_buf)
 {
 	int rc = 0;
 	void *addr = NULL;
+	struct dma_buf_map map = DMA_BUF_MAP_INIT_VADDR(NULL);
 	struct msm_audio_alloc_data *alloc_data = NULL;
 
 	rc = dma_buf_begin_cpu_access(dma_buf, DMA_BIDIRECTIONAL);
@@ -251,12 +257,14 @@ static void *msm_audio_ion_map_kernel(struct dma_buf *dma_buf)
 		goto exit;
 	}
 
-	addr = dma_buf_vmap(dma_buf);
-	if (!addr) {
+	rc = dma_buf_vmap(dma_buf, &map);
+	if (rc || !map.vaddr) {
 		pr_err("%s: kernel mapping of dma_buf failed\n",
 		       __func__);
+		dma_buf_end_cpu_access(dma_buf, DMA_BIDIRECTIONAL);
 		goto exit;
 	}
+	addr = map.vaddr;
 
 	/*
 	 * TBD: remove the below section once new API
@@ -267,6 +275,7 @@ static void *msm_audio_ion_map_kernel(struct dma_buf *dma_buf)
 			    list) {
 		if (alloc_data->dma_buf == dma_buf) {
 			alloc_data->vaddr = addr;
+			alloc_data->dma_vmap = map;
 			break;
 		}
 	}
@@ -281,6 +290,7 @@ static int msm_audio_ion_unmap_kernel(struct dma_buf *dma_buf)
 	int rc = 0;
 	void *vaddr = NULL;
 	struct msm_audio_alloc_data *alloc_data = NULL;
+	struct dma_buf_map map = DMA_BUF_MAP_INIT_VADDR(NULL);
 	struct device *cb_dev = msm_audio_ion_data.cb_dev;
 
 	/*
@@ -292,6 +302,7 @@ static int msm_audio_ion_unmap_kernel(struct dma_buf *dma_buf)
 			    list) {
 		if (alloc_data->dma_buf == dma_buf) {
 			vaddr = alloc_data->vaddr;
+			map = alloc_data->dma_vmap;
 			break;
 		}
 	}
@@ -305,7 +316,7 @@ static int msm_audio_ion_unmap_kernel(struct dma_buf *dma_buf)
 		goto err;
 	}
 
-	dma_buf_vunmap(dma_buf, vaddr);
+	dma_buf_vunmap(dma_buf, &map);
 
 	rc = dma_buf_end_cpu_access(dma_buf, DMA_BIDIRECTIONAL);
 	if (rc) {
@@ -384,11 +395,27 @@ int msm_audio_ion_alloc(struct dma_buf **dma_buf, size_t bufsz,
 	}
 
 	if (msm_audio_ion_data.smmu_enabled == true) {
+		struct dma_heap *heap = dma_heap_find("qcom,system");
+
+		if (!heap)
+			heap = dma_heap_find("system");
 		pr_debug("%s: system heap is used\n", __func__);
-		*dma_buf = ion_alloc(bufsz, ION_HEAP(ION_SYSTEM_HEAP_ID), 0);
+		*dma_buf = heap ? dma_heap_buffer_alloc(heap, bufsz, 0, 0) :
+				  ERR_PTR(-ENODEV);
+		if (heap)
+			dma_heap_put(heap);
 	} else {
+		struct dma_heap *heap = dma_heap_find("qcom,audio");
+
+		if (!heap)
+			heap = dma_heap_find("qcom,adsp");
+		if (!heap)
+			heap = dma_heap_find("system");
 		pr_debug("%s: audio heap is used\n", __func__);
-		*dma_buf = ion_alloc(bufsz, ION_HEAP(ION_AUDIO_HEAP_ID), 0);
+		*dma_buf = heap ? dma_heap_buffer_alloc(heap, bufsz, 0, 0) :
+				  ERR_PTR(-ENODEV);
+		if (heap)
+			dma_heap_put(heap);
 	}
 	if (IS_ERR_OR_NULL((void *)(*dma_buf))) {
 		if (IS_ERR((void *)(*dma_buf)))
