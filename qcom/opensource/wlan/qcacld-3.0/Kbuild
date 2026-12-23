@@ -18,6 +18,10 @@ ifeq ($(KERNEL_BUILD), y)
 	WLAN_COMMON_INC := $(WLAN_ROOT)/$(WLAN_COMMON_ROOT)
 	WLAN_FW_API := $(WLAN_ROOT)/../fw-api/
 	WLAN_PROFILE := default
+	CONFIG_PLD_SNOC_ICNSS_FLAG ?= $(CONFIG_ICNSS2)
+	CONFIG_HIF_SNOC ?= $(CONFIG_ICNSS2)
+	CONFIG_CNSS_HW_SECURE_DISABLE ?= y
+	WLAN_CTRL_NAME ?= wlan
 endif
 
 WLAN_COMMON_ROOT ?= cmn
@@ -3279,6 +3283,7 @@ INCS +=		$(COAP_CORE_INC)
 INCS +=		$(COAP_WMI_INC)
 
 ccflags-y += $(INCS)
+ccflags-y += -Wno-fortify-source -Wno-error=strict-prototypes
 
 cppflags-y +=	-DANI_OS_TYPE_ANDROID=6 \
 		-D__ANDROID_COMMON_KERNEL__ \
