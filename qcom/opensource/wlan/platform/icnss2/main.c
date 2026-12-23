@@ -20,6 +20,7 @@
 #include <linux/debugfs.h>
 #include <linux/seq_file.h>
 #include <linux/slab.h>
+#include <linux/qcom_scm.h>
 #include <linux/regulator/consumer.h>
 #include <linux/interrupt.h>
 #include <linux/sched.h>
@@ -1140,6 +1141,38 @@ static int icnss_wait_for_slate_complete(struct icnss_priv *priv)
 }
 #endif
 
+static int icnss_assign_msa_permissions(struct icnss_priv *priv)
+{
+	struct qcom_scm_vmperm dst_perms[3] = {
+		{ .vmid = QCOM_SCM_VMID_MSS_MSA, .perm = QCOM_SCM_PERM_RW },
+		{ .vmid = QCOM_SCM_VMID_WLAN, .perm = QCOM_SCM_PERM_RW },
+		{ .vmid = QCOM_SCM_VMID_WLAN_CE, .perm = QCOM_SCM_PERM_RW },
+	};
+	unsigned int src_perms;
+	int ret;
+
+	src_perms = BIT(QCOM_SCM_VMID_HLOS);
+	ret = qcom_scm_assign_mem(priv->msa_pa, priv->msa_mem_size,
+				  &src_perms, dst_perms,
+				  ARRAY_SIZE(dst_perms));
+	if (ret < 0) {
+		src_perms = BIT(QCOM_SCM_VMID_MSS_MSA) |
+			    BIT(QCOM_SCM_VMID_WLAN) |
+			    BIT(QCOM_SCM_VMID_WLAN_CE);
+		ret = qcom_scm_assign_mem(priv->msa_pa, priv->msa_mem_size,
+					  &src_perms, dst_perms,
+					  ARRAY_SIZE(dst_perms));
+	}
+
+	if (ret < 0)
+		icnss_pr_err("Failed to assign MSA permissions: %d\n", ret);
+	else
+		icnss_pr_dbg("MSA assigned to the wlan subsystems, size: %u\n",
+			     priv->msa_mem_size);
+
+	return ret;
+}
+
 static int icnss_driver_event_server_arrive(struct icnss_priv *priv,
 						 void *data)
 {
@@ -1227,6 +1260,11 @@ static int icnss_driver_event_server_arrive(struct icnss_priv *priv,
 
 		ret = wlfw_msa_mem_info_send_sync_msg(priv);
 		if (ret < 0) {
+			ignore_assert = true;
+			goto fail;
+		}
+
+		if (icnss_assign_msa_permissions(priv) < 0) {
 			ignore_assert = true;
 			goto fail;
 		}
