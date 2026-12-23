@@ -2426,9 +2426,12 @@ exit:
 	return;
 
 out:
-	icnss_pr_err("Invalid Hang Data details, Offset:0x%x, Length:0x%x",
-		     ind_msg->hang_data_addr_offset,
-		     ind_msg->hang_data_length);
+	if (!ind_msg->hang_data_length)
+		icnss_pr_dbg("No hang data in the indication\n");
+	else
+		icnss_pr_err("Invalid Hang Data details, Offset:0x%x, Length:0x%x\n",
+			     ind_msg->hang_data_addr_offset,
+			     ind_msg->hang_data_length);
 fail:
 	priv->hang_event_data_va = NULL;
 	priv->hang_event_data_pa = 0;
@@ -2586,9 +2589,12 @@ exit:
 	goto post;
 
 out:
-	icnss_pr_err("Invalid Hang Data details, Offset:0x%x, Length:0x%x",
-		     ind_msg->hang_data_addr_offset,
-		     ind_msg->hang_data_length);
+	if (!ind_msg->hang_data_length)
+		icnss_pr_dbg("No hang data in the indication\n");
+	else
+		icnss_pr_err("Invalid Hang Data details, Offset:0x%x, Length:0x%x\n",
+			     ind_msg->hang_data_addr_offset,
+			     ind_msg->hang_data_length);
 fail:
 	priv->hang_event_data_va = NULL;
 	priv->hang_event_data_pa = 0;
