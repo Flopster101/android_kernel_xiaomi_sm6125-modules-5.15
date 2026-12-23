@@ -7,6 +7,8 @@ ccflags-y += -I$(WLAN_PLATFORM_ROOT)/cnss_utils
 ccflags-y += -I$(WLAN_PLATFORM_ROOT)/inc
 else
 ccflags-y += -I$(srctree)/drivers/net/wireless/cnss_utils/
+ccflags-y += -I$(WLAN_PLATFORM_ROOT)/cnss_utils
+ccflags-y += -I$(WLAN_PLATFORM_ROOT)/inc
 endif
 
 obj-$(CONFIG_ICNSS2) += icnss2.o

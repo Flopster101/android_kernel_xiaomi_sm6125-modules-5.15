@@ -1,0 +1,13 @@
+export WLAN_PLATFORM_ROOT := $(srctree)/techpack/wlan/platform
+export WLAN_ROOT := $(srctree)/techpack/wlan/qcacld-3.0
+export WLAN_COMMON_ROOT := ../qca-wifi-host-cmn
+export WLAN_COMMON_INC := $(WLAN_ROOT)/$(WLAN_COMMON_ROOT)
+export WLAN_FW_API := $(srctree)/techpack/wlan/fw-api
+export WLAN_PLATFORM_INC := $(WLAN_PLATFORM_ROOT)/inc
+export WLAN_PROFILE := default
+
+subdir-ccflags-y += -I$(WLAN_PLATFORM_INC)
+
+obj-$(CONFIG_CNSS_UTILS) += platform/cnss_utils/
+obj-$(CONFIG_ICNSS2) += platform/icnss2/
+obj-$(CONFIG_QCA_CLD_WLAN) += qcacld-3.0/
