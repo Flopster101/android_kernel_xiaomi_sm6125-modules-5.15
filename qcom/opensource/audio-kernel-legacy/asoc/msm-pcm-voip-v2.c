@@ -1637,10 +1637,62 @@ static int msm_asoc_pcm_new(struct snd_soc_pcm_runtime *rtd)
 	return ret;
 }
 
+static int msm_pcm_ops_open_w(struct snd_soc_component *comp, struct snd_pcm_substream *substream)
+{
+	return msm_pcm_open(substream);
+}
+
+static int msm_pcm_ops_copy_user_w(struct snd_soc_component *comp, struct snd_pcm_substream *substream, int ch, unsigned long pos, void __user *buf, unsigned long bytes)
+{
+	return msm_pcm_copy(substream, ch, pos, buf, bytes);
+}
+
+static int msm_pcm_ops_hw_params_w(struct snd_soc_component *comp, struct snd_pcm_substream *substream, struct snd_pcm_hw_params *params)
+{
+	return msm_pcm_hw_params(substream, params);
+}
+
+static int msm_pcm_ops_close_w(struct snd_soc_component *comp, struct snd_pcm_substream *substream)
+{
+	return msm_pcm_close(substream);
+}
+
+static int msm_pcm_ops_prepare_w(struct snd_soc_component *comp, struct snd_pcm_substream *substream)
+{
+	return msm_pcm_prepare(substream);
+}
+
+static int msm_pcm_ops_trigger_w(struct snd_soc_component *comp, struct snd_pcm_substream *substream, int cmd)
+{
+	return msm_pcm_trigger(substream, cmd);
+}
+
+static snd_pcm_uframes_t msm_pcm_ops_pointer_w(struct snd_soc_component *comp, struct snd_pcm_substream *substream)
+{
+	return msm_pcm_pointer(substream);
+}
+
+static int msm_pcm_ops_mmap_w(struct snd_soc_component *comp, struct snd_pcm_substream *substream, struct vm_area_struct *vma)
+{
+	return msm_pcm_mmap(substream, vma);
+}
+
+static int msm_pcm_ops_pcm_construct_w(struct snd_soc_component *comp, struct snd_soc_pcm_runtime *rtd)
+{
+	return msm_asoc_pcm_new(rtd);
+}
+
 static struct snd_soc_component_driver msm_soc_component = {
 	.name		= DRV_NAME,
-	.ops		= &msm_pcm_ops,
-	.pcm_new	= msm_asoc_pcm_new,
+	.open		= msm_pcm_ops_open_w,
+	.copy_user		= msm_pcm_ops_copy_user_w,
+	.hw_params		= msm_pcm_ops_hw_params_w,
+	.close		= msm_pcm_ops_close_w,
+	.prepare		= msm_pcm_ops_prepare_w,
+	.trigger		= msm_pcm_ops_trigger_w,
+	.pointer		= msm_pcm_ops_pointer_w,
+	.mmap		= msm_pcm_ops_mmap_w,
+	.pcm_construct	= msm_pcm_ops_pcm_construct_w,
 	.probe		= msm_pcm_voip_probe,
 };
 

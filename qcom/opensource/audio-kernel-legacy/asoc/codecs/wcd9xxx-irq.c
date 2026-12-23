@@ -15,7 +15,7 @@
 #include <linux/of_irq.h>
 #include <linux/slab.h>
 #include <linux/ratelimit.h>
-#include <soc/qcom/pm.h>
+#include <linux/pm.h>
 #include <linux/gpio.h>
 #include <linux/of_gpio.h>
 #include <audio/linux/mfd/wcd9xxx/wcd9xxx_registers.h>

@@ -1626,13 +1626,52 @@ static int msm_transcode_loopback_new(struct snd_soc_pcm_runtime *rtd)
 	return 0;
 }
 
-static struct snd_compr_ops msm_transcode_loopback_ops = {
-	.open			= msm_transcode_loopback_open,
-	.free			= msm_transcode_loopback_free,
-	.trigger		= msm_transcode_loopback_trigger,
-	.set_params		= msm_transcode_loopback_set_params,
-	.get_caps		= msm_transcode_loopback_get_caps,
-	.set_metadata		= msm_transcode_loopback_set_metadata,
+static int msm_tl_comp_open(struct snd_soc_component *comp,
+			    struct snd_compr_stream *cstream)
+{
+	return msm_transcode_loopback_open(cstream);
+}
+
+static int msm_tl_comp_free(struct snd_soc_component *comp,
+			    struct snd_compr_stream *cstream)
+{
+	return msm_transcode_loopback_free(cstream);
+}
+
+static int msm_tl_comp_trigger(struct snd_soc_component *comp,
+			       struct snd_compr_stream *cstream, int cmd)
+{
+	return msm_transcode_loopback_trigger(cstream, cmd);
+}
+
+static int msm_tl_comp_set_params(struct snd_soc_component *comp,
+				  struct snd_compr_stream *cstream,
+				  struct snd_compr_params *params)
+{
+	return msm_transcode_loopback_set_params(cstream, params);
+}
+
+static int msm_tl_comp_get_caps(struct snd_soc_component *comp,
+				struct snd_compr_stream *cstream,
+				struct snd_compr_caps *caps)
+{
+	return msm_transcode_loopback_get_caps(cstream, caps);
+}
+
+static int msm_tl_comp_set_metadata(struct snd_soc_component *comp,
+				    struct snd_compr_stream *cstream,
+				    struct snd_compr_metadata *metadata)
+{
+	return msm_transcode_loopback_set_metadata(cstream, metadata);
+}
+
+static const struct snd_compress_ops msm_transcode_loopback_ops = {
+	.open			= msm_tl_comp_open,
+	.free			= msm_tl_comp_free,
+	.trigger		= msm_tl_comp_trigger,
+	.set_params		= msm_tl_comp_set_params,
+	.get_caps		= msm_tl_comp_get_caps,
+	.set_metadata		= msm_tl_comp_set_metadata,
 };
 
 
@@ -1667,11 +1706,17 @@ static void msm_transcode_loopback_remove(struct snd_soc_component *component)
 	return;
 }
 
+static int msm_tl_comp_new(struct snd_soc_component *comp,
+			   struct snd_soc_pcm_runtime *rtd)
+{
+	return msm_transcode_loopback_new(rtd);
+}
+
 static struct snd_soc_component_driver msm_soc_component = {
 	.name		= DRV_NAME,
 	.probe		= msm_transcode_loopback_probe,
-	.compr_ops	= &msm_transcode_loopback_ops,
-	.pcm_new	= msm_transcode_loopback_new,
+	.compress_ops	= &msm_transcode_loopback_ops,
+	.pcm_construct	= msm_tl_comp_new,
 	.remove		= msm_transcode_loopback_remove,
 };
 

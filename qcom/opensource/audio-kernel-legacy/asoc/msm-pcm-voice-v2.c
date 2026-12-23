@@ -767,10 +767,50 @@ static int msm_pcm_voice_probe(struct snd_soc_component *component)
 	return 0;
 }
 
+static int msm_pcm_ops_open_w(struct snd_soc_component *comp, struct snd_pcm_substream *substream)
+{
+	return msm_pcm_open(substream);
+}
+
+static int msm_pcm_ops_hw_params_w(struct snd_soc_component *comp, struct snd_pcm_substream *substream, struct snd_pcm_hw_params *params)
+{
+	return msm_pcm_hw_params(substream, params);
+}
+
+static int msm_pcm_ops_close_w(struct snd_soc_component *comp, struct snd_pcm_substream *substream)
+{
+	return msm_pcm_close(substream);
+}
+
+static int msm_pcm_ops_prepare_w(struct snd_soc_component *comp, struct snd_pcm_substream *substream)
+{
+	return msm_pcm_prepare(substream);
+}
+
+static int msm_pcm_ops_trigger_w(struct snd_soc_component *comp, struct snd_pcm_substream *substream, int cmd)
+{
+	return msm_pcm_trigger(substream, cmd);
+}
+
+static int msm_pcm_ops_ioctl_w(struct snd_soc_component *comp, struct snd_pcm_substream *substream, unsigned int cmd, void *arg)
+{
+	return msm_pcm_ioctl(substream, cmd, arg);
+}
+
+static int msm_pcm_ops_pcm_construct_w(struct snd_soc_component *comp, struct snd_soc_pcm_runtime *rtd)
+{
+	return msm_asoc_pcm_new(rtd);
+}
+
 static struct snd_soc_component_driver msm_soc_component = {
 	.name		= DRV_NAME,
-	.ops		= &msm_pcm_ops,
-	.pcm_new	= msm_asoc_pcm_new,
+	.open		= msm_pcm_ops_open_w,
+	.hw_params		= msm_pcm_ops_hw_params_w,
+	.close		= msm_pcm_ops_close_w,
+	.prepare		= msm_pcm_ops_prepare_w,
+	.trigger		= msm_pcm_ops_trigger_w,
+	.ioctl		= msm_pcm_ops_ioctl_w,
+	.pcm_construct	= msm_pcm_ops_pcm_construct_w,
 	.probe		= msm_pcm_voice_probe,
 };
 

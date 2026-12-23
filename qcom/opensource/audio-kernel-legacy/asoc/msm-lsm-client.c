@@ -3740,10 +3740,69 @@ static int msm_asoc_lsm_probe(struct snd_soc_component *component)
 	return 0;
 }
 
+static int msm_lsm_comp_open(struct snd_soc_component *comp,
+			     struct snd_pcm_substream *substream)
+{
+	return msm_lsm_open(substream);
+}
+
+static int msm_lsm_comp_close(struct snd_soc_component *comp,
+			      struct snd_pcm_substream *substream)
+{
+	return msm_lsm_close(substream);
+}
+
+static int msm_lsm_comp_ioctl(struct snd_soc_component *comp,
+			      struct snd_pcm_substream *substream,
+			      unsigned int cmd, void *arg)
+{
+	return msm_lsm_ioctl(substream, cmd, arg);
+}
+
+static int msm_lsm_comp_prepare(struct snd_soc_component *comp,
+				struct snd_pcm_substream *substream)
+{
+	return msm_lsm_prepare(substream);
+}
+
+static int msm_lsm_comp_hw_params(struct snd_soc_component *comp,
+				  struct snd_pcm_substream *substream,
+				  struct snd_pcm_hw_params *params)
+{
+	return msm_lsm_hw_params(substream, params);
+}
+
+static int msm_lsm_comp_copy_user(struct snd_soc_component *comp,
+				  struct snd_pcm_substream *substream,
+				  int ch, unsigned long pos,
+				  void __user *buf, unsigned long bytes)
+{
+	return msm_lsm_pcm_copy(substream, ch, pos, buf, bytes);
+}
+
+static snd_pcm_uframes_t msm_lsm_comp_pointer(
+	struct snd_soc_component *comp,
+	struct snd_pcm_substream *substream)
+{
+	return msm_lsm_pcm_pointer(substream);
+}
+
+static int msm_asoc_lsm_comp_new(struct snd_soc_component *comp,
+				 struct snd_soc_pcm_runtime *rtd)
+{
+	return msm_asoc_lsm_new(rtd);
+}
+
 static struct snd_soc_component_driver msm_soc_component = {
 	.name		= DRV_NAME,
-	.ops		= &msm_lsm_ops,
-	.pcm_new	= msm_asoc_lsm_new,
+	.open		= msm_lsm_comp_open,
+	.close		= msm_lsm_comp_close,
+	.ioctl		= msm_lsm_comp_ioctl,
+	.prepare	= msm_lsm_comp_prepare,
+	.hw_params	= msm_lsm_comp_hw_params,
+	.copy_user	= msm_lsm_comp_copy_user,
+	.pointer	= msm_lsm_comp_pointer,
+	.pcm_construct	= msm_asoc_lsm_comp_new,
 	.probe		= msm_asoc_lsm_probe,
 };
 
