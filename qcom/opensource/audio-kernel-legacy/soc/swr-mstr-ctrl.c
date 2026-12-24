@@ -45,7 +45,7 @@
 #define SWRM_SPK_DAC_PORT_RECEIVER 0
 
 #define SWR_BROADCAST_CMD_ID            0x0F
-#define SWR_DEV_ID_MASK			0xFFFFFFFFFFFF
+#define SWR_DEV_ID_MASK			0xFFFFFFFF
 #define SWR_REG_VAL_PACK(data, dev, id, reg)	\
 			((reg) | ((id) << 16) | ((dev) << 20) | ((data) << 24))
 
@@ -2648,6 +2648,7 @@ static int swrm_probe(struct platform_device *pdev)
 		ret = -ENOMEM;
 		goto err_memory_fail;
 	}
+	swrm->wake_gpio = -1;
 	swrm->pdev = pdev;
 	swrm->dev = &pdev->dev;
 	platform_set_drvdata(pdev, swrm);
@@ -3373,6 +3374,25 @@ static int swrm_runtime_suspend(struct device *dev)
 		}
 
 		if (swrm->clk_stop_mode0_supp) {
+			if (gpio_is_valid(swrm->wake_gpio) &&
+			    !swrm->wake_irq) {
+				int wake_irq = gpio_to_irq(swrm->wake_gpio);
+				int wret;
+
+				wret = request_threaded_irq(wake_irq, NULL,
+							   swrm_wakeup_interrupt,
+						   IRQF_TRIGGER_HIGH |
+								IRQF_ONESHOT,
+						   "swr_wake_irq", swrm);
+				if (wret)
+					dev_err(swrm->dev,
+						 "%s: wake irq request failed: %d\n",
+						 __func__, wret);
+				else {
+					swrm->wake_irq = wake_irq;
+					irq_set_irq_wake(swrm->wake_irq, 1);
+				}
+			}
 			if (swrm->wake_irq > 0) {
 				irq_data = irq_get_irq_data(swrm->wake_irq);
 				if (irq_data && irqd_irq_disabled(irq_data))
@@ -3451,12 +3471,8 @@ int swrm_register_wake_irq(struct swr_mstr_ctrl *swrm)
 		irq = of_get_named_gpio(swrm->dev->of_node,
 					"qcom,swr-wakeup-irq", 0);
 		if (gpio_is_valid(irq)) {
-			swrm->wake_irq = gpio_to_irq(irq);
-			if (swrm->wake_irq < 0) {
-				dev_err(swrm->dev,
-					"Unable to configure irq\n");
-				return swrm->wake_irq;
-			}
+			swrm->wake_gpio = irq;
+			return 0;
 		} else {
 			dir_apps_irq = platform_get_irq_byname(swrm->pdev,
 							"swr_wake_irq");

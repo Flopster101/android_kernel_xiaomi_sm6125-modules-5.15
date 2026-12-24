@@ -153,6 +153,7 @@ struct swr_mstr_ctrl {
 			void *data), void *swr_handle, int type);
 	int irq;
 	int wake_irq;
+	int wake_gpio;
 	int version;
 	int mclk_freq;
 	int bus_clk;
