@@ -44130,9 +44130,16 @@ static unsigned int msm_routing_component_read(struct snd_soc_component *comp,
 	return 0;
 }
 
+static int msm_routing_component_write(struct snd_soc_component *comp,
+				       unsigned int reg, unsigned int val)
+{
+	return 0;
+}
+
 static struct snd_soc_component_driver msm_soc_routing_component = {
 	.name		= DRV_NAME,
 	.read		= msm_routing_component_read,
+	.write		= msm_routing_component_write,
 	.hw_params		= msm_routing_pcm_ops_hw_params_w,
 	.close		= msm_routing_pcm_ops_close_w,
 	.prepare		= msm_routing_pcm_ops_prepare_w,
