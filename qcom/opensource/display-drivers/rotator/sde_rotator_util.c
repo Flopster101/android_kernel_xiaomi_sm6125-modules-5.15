@@ -929,7 +929,7 @@ static int sde_mdp_map_buffer(struct sde_mdp_img_data *data, bool rotator,
 
 		data->len = 0;
 		for_each_sg(sgt->sgl, sg, sgt->nents, i) {
-			data->len += sg->length;
+			data->len += sg_dma_len(sg);
 		}
 
 		if (sde_mdp_is_map_needed(data)) {
