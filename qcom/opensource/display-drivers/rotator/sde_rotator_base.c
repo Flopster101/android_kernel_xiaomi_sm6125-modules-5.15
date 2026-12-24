@@ -755,10 +755,12 @@ static void sde_mdp_parse_rt_rotator(struct device_node *np)
 	rc = of_parse_phandle_with_args(np,
 			"qcom,mdss-rot-parent", "#list-cells", 0, &phargs);
 
-	if (rc)
-		return;
-
-	if (!phargs.np || !phargs.args_count) {
+	if (rc) {
+		phargs.np = of_find_compatible_node(NULL, NULL,
+				"qcom,sde-kms");
+		if (!phargs.np)
+			return;
+	} else if (!phargs.np || !phargs.args_count) {
 		SDEROT_ERR("invalid args\n");
 		return;
 	}
