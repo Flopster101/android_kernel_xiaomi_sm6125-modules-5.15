@@ -27,5 +27,5 @@ config MSM_SDE_ROTATOR
 	depends on DRM_MSM_SDE
 
 config MSM_SDE_ROTATOR_EVTLOG_DEBUG
-	bool
+	bool "Enable SDE rotator EVTLOG debug"
 	depends on MSM_SDE_ROTATOR
