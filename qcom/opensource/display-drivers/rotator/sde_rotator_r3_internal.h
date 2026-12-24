@@ -209,6 +209,7 @@ struct sde_hw_rotator_ops {
  */
 struct sde_dbg_buf {
 	void *vaddr;
+	struct dma_buf_map map;
 	struct dma_buf *dmabuf;
 	unsigned long buflen;
 	u32 width;
