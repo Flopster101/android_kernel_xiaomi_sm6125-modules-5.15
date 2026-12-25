@@ -522,6 +522,13 @@ static int msm_gem_get_iova_locked(struct drm_gem_object *obj,
 				msm_obj->flags);
 		if (ret)
 			goto fail;
+	} else if (!obj->import_attach && (msm_obj->flags & MSM_BO_CACHED) &&
+			!msm_obj->vram_node && msm_obj->sgt) {
+		struct device *dev = msm_gem_get_aspace_device(aspace);
+
+		if (dev)
+			dma_sync_sg_for_device(dev, msm_obj->sgt->sgl,
+					msm_obj->sgt->nents, DMA_TO_DEVICE);
 	}
 
 	*iova = vma->iova;
