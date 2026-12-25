@@ -353,7 +353,7 @@ static int wcd937x_tx_connect_port(struct snd_soc_component *component,
 		return ret;
 
 	slave_ch_idx = wcd937x_slave_get_slave_ch_val(slv_port_type);
-	if (slave_ch_idx != -EINVAL)
+	if (slave_ch_idx != -EINVAL && wcd937x->tx_master_ch_map[slave_ch_idx])
 		ch_type = wcd937x->tx_master_ch_map[slave_ch_idx];
 
 	dev_dbg(component->dev, "%s slv_ch_idx: %d, mstr_ch_type: %d\n",
@@ -1439,7 +1439,6 @@ static int wcd937x_tx_swr_ctrl(struct snd_soc_dapm_widget *w,
 static int wcd937x_codec_enable_adc(struct snd_soc_dapm_widget *w,
 				    struct snd_kcontrol *kcontrol,
 				    int event){
-
 	struct snd_soc_component *component =
 			snd_soc_dapm_to_component(w->dapm);
 	struct wcd937x_priv *wcd937x =
@@ -1712,6 +1711,8 @@ static bool get_usbc_hs_status(struct snd_soc_component *component,
 	return false;
 }
 
+static struct device *wcd937x_gdev;
+
 static int wcd937x_event_notify(struct notifier_block *block,
 				unsigned long val,
 				void *data)
@@ -1720,9 +1721,17 @@ static int wcd937x_event_notify(struct notifier_block *block,
 	u16 amic = (val >> 0x10);
 	u16 mask = 0x40, reg = 0x0;
 	int ret = 0;
-	struct wcd937x_priv *wcd937x = dev_get_drvdata((struct device *)data);
-	struct snd_soc_component *component = wcd937x->component;
+	struct device *dev = data ? data : wcd937x_gdev;
+	struct wcd937x_priv *wcd937x;
+	struct snd_soc_component *component;
 	struct wcd_mbhc *mbhc;
+
+	if (!dev)
+		return 0;
+	wcd937x = dev_get_drvdata(dev);
+	if (!wcd937x)
+		return 0;
+	component = wcd937x->component;
 
 	switch (event) {
 	case BOLERO_SLV_EVT_TX_CH_HOLD_CLEAR:
@@ -2565,11 +2574,13 @@ static const struct snd_soc_dapm_widget wcd9375_dapm_widgets[] = {
 static const struct snd_soc_dapm_route wcd937x_audio_map[] = {
 	{"WCD_TX_DUMMY", NULL, "WCD_TX_OUTPUT"},
 	{"WCD_TX_OUTPUT", NULL, "ADC1_MIXER"},
+	{"ADC1_OUTPUT", NULL, "ADC1_MIXER"},
 	{"ADC1_MIXER", "Switch", "ADC1 REQ"},
 	{"ADC1 REQ", NULL, "ADC1"},
 	{"ADC1", NULL, "AMIC1"},
 
 	{"WCD_TX_OUTPUT", NULL, "ADC2_MIXER"},
+	{"ADC2_OUTPUT", NULL, "ADC2_MIXER"},
 	{"ADC2_MIXER", "Switch", "ADC2 REQ"},
 	{"ADC2 REQ", NULL, "ADC2"},
 	{"ADC2", NULL, "ADC2 MUX"},
@@ -2870,6 +2881,7 @@ static int wcd937x_soc_codec_probe(struct snd_soc_component *component)
 		return -EINVAL;
 
 	wcd937x->component = component;
+	wcd937x_gdev = component->dev;
 	snd_soc_component_init_regmap(component, wcd937x->regmap);
 	variant = (snd_soc_component_read32(
 			component, WCD937X_DIGITAL_EFUSE_REG_0) & 0x1E) >> 1;
