@@ -1823,6 +1823,9 @@ static int __wcd937x_codec_enable_micbias(struct snd_soc_dapm_widget *w,
 	case SND_SOC_DAPM_PRE_PMU:
 		wcd937x_micbias_control(component, micb_num,
 				MICB_ENABLE, true);
+#ifdef CONFIG_MACH_XIAOMI_C3J
+		usleep_range(10000, 11000);
+#endif
 		break;
 	case SND_SOC_DAPM_POST_PMU:
 		usleep_range(1000, 1100);
