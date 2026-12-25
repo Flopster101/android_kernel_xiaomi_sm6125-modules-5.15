@@ -13,7 +13,29 @@
 
 #define DRV_NAME "msm-pcm-hostless"
 
-static int msm_pcm_hostless_prepare(struct snd_pcm_substream *substream)
+static const struct snd_pcm_hardware no_host_hardware = {
+	.info			= SNDRV_PCM_INFO_MMAP |
+				  SNDRV_PCM_INFO_MMAP_VALID |
+				  SNDRV_PCM_INFO_INTERLEAVED |
+				  SNDRV_PCM_INFO_PAUSE |
+				  SNDRV_PCM_INFO_RESUME,
+	.formats		= SNDRV_PCM_FMTBIT_S16_LE |
+				  SNDRV_PCM_FMTBIT_S32_LE,
+	.period_bytes_min	= PAGE_SIZE >> 2,
+	.period_bytes_max	= PAGE_SIZE >> 1,
+	.periods_min		= 2,
+	.periods_max		= 4,
+	.buffer_bytes_max	= PAGE_SIZE * 4,
+};
+
+static int msm_pcm_hostless_open(struct snd_soc_component *component,
+				 struct snd_pcm_substream *substream)
+{
+	return snd_soc_set_runtime_hwparams(substream, &no_host_hardware);
+}
+
+static int msm_pcm_hostless_prepare(struct snd_soc_component *component,
+				    struct snd_pcm_substream *substream)
 {
 	if (!substream) {
 		pr_err("%s: invalid params\n", __func__);
@@ -24,15 +46,10 @@ static int msm_pcm_hostless_prepare(struct snd_pcm_substream *substream)
 	return 0;
 }
 
-static const struct snd_pcm_ops msm_pcm_hostless_ops = {
-	.prepare = msm_pcm_hostless_prepare
-};
-
-
-
 static struct snd_soc_component_driver msm_soc_hostless_component = {
 	.name		= DRV_NAME,
-
+	.open		= msm_pcm_hostless_open,
+	.prepare	= msm_pcm_hostless_prepare,
 };
 
 static int msm_pcm_hostless_probe(struct platform_device *pdev)
