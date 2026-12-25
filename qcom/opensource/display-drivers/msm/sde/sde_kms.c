@@ -4680,6 +4680,8 @@ static int sde_kms_pd_enable(struct generic_pm_domain *genpd)
 
 	rc = pm_runtime_resume_and_get(sde_kms->dev->dev);
 	rc = (rc > 0) ? 0 : rc;
+	if (!rc)
+		sde_kms->genpd_active = true;
 
 	SDE_EVT32(rc, genpd->device_count);
 
@@ -4692,7 +4694,10 @@ static int sde_kms_pd_disable(struct generic_pm_domain *genpd)
 
 	SDE_DEBUG("\n");
 
-	pm_runtime_put_sync(sde_kms->dev->dev);
+	if (sde_kms->genpd_active) {
+		sde_kms->genpd_active = false;
+		pm_runtime_put_sync(sde_kms->dev->dev);
+	}
 
 	SDE_EVT32(genpd->device_count);
 
