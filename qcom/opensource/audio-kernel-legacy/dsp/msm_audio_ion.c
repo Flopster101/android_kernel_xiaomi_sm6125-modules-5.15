@@ -76,7 +76,6 @@ static int msm_audio_dma_buf_map(struct dma_buf *dma_buf,
 
 	struct msm_audio_alloc_data *alloc_data = NULL;
 	struct device *cb_dev;
-	unsigned long ionflag = 0;
 	int rc = 0;
 
 	if (cma_mem)
@@ -103,17 +102,6 @@ static int msm_audio_dma_buf_map(struct dma_buf *dma_buf,
 			__func__, rc);
 		goto free_alloc_data;
 	}
-
-	/* For uncached buffers, avoid cache maintanance */
-	rc = dma_buf_get_flags(alloc_data->dma_buf, &ionflag);
-	if (rc) {
-		dev_err(cb_dev, "%s: dma_buf_get_flags failed: %d\n",
-			__func__, rc);
-		goto detach_dma_buf;
-	}
-
-	if (!(ionflag & ION_FLAG_CACHED))
-		alloc_data->attach->dma_map_attrs |= DMA_ATTR_SKIP_CPU_SYNC;
 
 	/*
 	 * Get the scatter-gather list.
@@ -395,8 +383,10 @@ int msm_audio_ion_alloc(struct dma_buf **dma_buf, size_t bufsz,
 	}
 
 	if (msm_audio_ion_data.smmu_enabled == true) {
-		struct dma_heap *heap = dma_heap_find("qcom,system");
+		struct dma_heap *heap = dma_heap_find("qcom,system-uncached");
 
+		if (!heap)
+			heap = dma_heap_find("qcom,system");
 		if (!heap)
 			heap = dma_heap_find("system");
 		pr_debug("%s: system heap is used\n", __func__);
@@ -405,10 +395,14 @@ int msm_audio_ion_alloc(struct dma_buf **dma_buf, size_t bufsz,
 		if (heap)
 			dma_heap_put(heap);
 	} else {
-		struct dma_heap *heap = dma_heap_find("qcom,audio");
+		struct dma_heap *heap = dma_heap_find("qcom,adsp-uncached");
 
 		if (!heap)
+			heap = dma_heap_find("qcom,audio");
+		if (!heap)
 			heap = dma_heap_find("qcom,adsp");
+		if (!heap)
+			heap = dma_heap_find("qcom,system-uncached");
 		if (!heap)
 			heap = dma_heap_find("system");
 		pr_debug("%s: audio heap is used\n", __func__);
