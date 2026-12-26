@@ -41,6 +41,9 @@ static int msm_pcm_hostless_prepare(struct snd_soc_component *component,
 		pr_err("%s: invalid params\n", __func__);
 		return -EINVAL;
 	}
+	if (substream->runtime)
+		substream->runtime->stop_threshold =
+			substream->runtime->boundary;
 	if (pm_qos_request_active(&substream->latency_pm_qos_req))
 		pm_qos_remove_request(&substream->latency_pm_qos_req);
 	return 0;

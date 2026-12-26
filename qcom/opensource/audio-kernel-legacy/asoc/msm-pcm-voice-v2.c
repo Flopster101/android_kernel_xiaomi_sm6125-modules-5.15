@@ -127,6 +127,8 @@ static int msm_pcm_playback_prepare(struct snd_pcm_substream *substream)
 
 	pr_debug("%s\n", __func__);
 
+	runtime->stop_threshold = runtime->boundary;
+
 	if (!prtd->playback_start)
 		prtd->playback_start = 1;
 
