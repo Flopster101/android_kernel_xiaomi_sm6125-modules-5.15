@@ -1148,21 +1148,12 @@ static int icnss_assign_msa_permissions(struct icnss_priv *priv)
 		{ .vmid = QCOM_SCM_VMID_WLAN, .perm = QCOM_SCM_PERM_RW },
 		{ .vmid = QCOM_SCM_VMID_WLAN_CE, .perm = QCOM_SCM_PERM_RW },
 	};
-	unsigned int src_perms;
+	unsigned int src_perms = BIT(QCOM_SCM_VMID_HLOS);
 	int ret;
 
-	src_perms = BIT(QCOM_SCM_VMID_HLOS);
 	ret = qcom_scm_assign_mem(priv->msa_pa, priv->msa_mem_size,
 				  &src_perms, dst_perms,
 				  ARRAY_SIZE(dst_perms));
-	if (ret < 0) {
-		src_perms = BIT(QCOM_SCM_VMID_MSS_MSA) |
-			    BIT(QCOM_SCM_VMID_WLAN) |
-			    BIT(QCOM_SCM_VMID_WLAN_CE);
-		ret = qcom_scm_assign_mem(priv->msa_pa, priv->msa_mem_size,
-					  &src_perms, dst_perms,
-					  ARRAY_SIZE(dst_perms));
-	}
 
 	if (ret < 0)
 		icnss_pr_err("Failed to assign MSA permissions: %d\n", ret);
@@ -1264,9 +1255,12 @@ static int icnss_driver_event_server_arrive(struct icnss_priv *priv,
 			goto fail;
 		}
 
-		if (icnss_assign_msa_permissions(priv) < 0) {
-			ignore_assert = true;
-			goto fail;
+		if (!test_bit(ICNSS_MSA0_ASSIGNED, &priv->state)) {
+			if (icnss_assign_msa_permissions(priv) < 0) {
+				ignore_assert = true;
+				goto fail;
+			}
+			set_bit(ICNSS_MSA0_ASSIGNED, &priv->state);
 		}
 
 		ret = wlfw_msa_ready_send_sync_msg(priv);
